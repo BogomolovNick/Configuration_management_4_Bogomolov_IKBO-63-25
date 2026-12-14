@@ -13,23 +13,28 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("-i", "--input", type=Path, required=True,
                         help="исходная программа JSON")
     parser.add_argument("-o", "--output", type=Path, required=True,
-                        help="путь к двоичному файлу (запись с этапа 2)")
+                        help="путь к двоичному файлу")
     parser.add_argument("-t", "--test", action="store_true",
-                        help="показать поля команд")
+                        help="показать байты каждой команды")
     return parser.parse_args()
 
 
 def main() -> int:
-    """Проверить программу и вывести поля в тестовом режиме."""
+    """Записать машинный код и показать число команд."""
     args = parse_args()
     try:
         program = read_program(args.input)
+        if args.output.exists() and args.input.samefile(args.output):
+            raise ValueError("Исходный и выходной файлы должны различаться")
+        chunks = [instruction.encode() for instruction in program]
+        args.output.write_bytes(b"".join(chunks))
     except (OSError, ValueError, RecursionError) as error:
         print(f"Ошибка: {error}", file=sys.stderr)
         return 1
     if args.test:
-        for instruction in program:
-            print(instruction.fields())
+        for chunk in chunks:
+            print(", ".join(f"0x{byte:02X}" for byte in chunk))
+    print(f"Собрано команд: {len(chunks)}")
     return 0
 
 

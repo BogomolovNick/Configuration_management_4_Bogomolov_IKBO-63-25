@@ -21,6 +21,12 @@ OPERATIONS = {
     "sqrt": Operation(0, "offset", 7),
 }
 MIN_OPERAND = 0
+OPCODE_BITS = 3
+BITS_PER_BYTE = 8
+WIDTHS = {
+    op.opcode: (OPCODE_BITS + op.bits + BITS_PER_BYTE - 1) // BITS_PER_BYTE
+    for op in OPERATIONS.values()
+}
 
 
 @dataclass(frozen=True)
@@ -30,11 +36,10 @@ class Instruction:
     opcode: int
     operand: int | None = None
 
-    def fields(self) -> str:
-        """Показать поля команды в обозначениях спецификации."""
-        if self.operand is None:
-            return f"A={self.opcode}"
-        return f"A={self.opcode}, B={self.operand}"
+    def encode(self) -> bytes:
+        """Упаковать A и B от младших битов к старшим."""
+        word = self.opcode | ((self.operand or 0) << OPCODE_BITS)
+        return word.to_bytes(WIDTHS[self.opcode], byteorder="little")
 
 
 def unique_object(pairs: list) -> dict:
